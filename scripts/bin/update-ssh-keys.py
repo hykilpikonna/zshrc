@@ -408,7 +408,10 @@ def openssh_effective_password_auth() -> bool | None:
     if not sshd:
         return None
 
-    result = run_command([sshd, '-T'])
+    try:
+        result = run_command([sshd, '-T'])
+    except OSError:
+        return None
     if result.returncode != 0:
         return None
 
@@ -424,7 +427,12 @@ def openssh_password_auth_enabled(config_path: Path = OPENSSH_CONFIG_PATH) -> bo
     if effective is not None:
         return effective
 
-    value = read_openssh_global_option('PasswordAuthentication', config_path)
+    try:
+        value = read_openssh_global_option('PasswordAuthentication', config_path)
+    except OSError:
+        # e.g. root-only (0600) sshd_config read by an unprivileged user:
+        # the state is unknown, not the compiled-in default.
+        return None
     if value is None:
         return True
     if value in {'yes', 'no'}:
